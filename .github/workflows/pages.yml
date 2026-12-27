@@ -1,0 +1,38 @@
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: join the village
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir parts out
+          gh release download world-1 -D parts -p 'world.tar.*'
+          cat parts/world.tar.* > world.tar
+          echo "9ba7ef9f4c077b0567b03a15aaa477abb1293dafc126dd3303c16e1938624e22  world.tar" | sha256sum -c
+          tar xf world.tar -C out
+          tar xf code.tar -C out
+          chmod -R a+rX out
+          du -sh out && ls out
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: d
+        uses: actions/deploy-pages@v4
